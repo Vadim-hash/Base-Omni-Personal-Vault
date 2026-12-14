@@ -61,13 +61,14 @@ contract OmniPersonalVault {
 
     // 4. executeBatchTransfer
     function executeBatchTransfer(address[] calldata recipients, uint256[] calldata amounts) external onlyOwner whenNotFrozen {
+        require(recipients.length > 0, "OmniVault: Empty batch");
         require(recipients.length == amounts.length, "OmniVault: Length mismatch");
-        
+
         uint256 total = 0;
         for (uint256 i = 0; i < amounts.length; i++) {
             total += amounts[i];
         }
-        
+
         require(address(this).balance >= total, "OmniVault: Insufficient funds");
         totalLockedWei -= total;
 
@@ -75,7 +76,7 @@ contract OmniPersonalVault {
             (bool sent, ) = recipients[i].call{value: amounts[i]}("");
             require(sent, "OmniVault: Transfer failed");
         }
-        
+
         emit BatchExecuted(total);
     }
 
@@ -129,7 +130,12 @@ contract OmniPersonalVault {
 
         (bool sent, ) = vaultOwner.call{value: amount}("");
         require(sent, "OmniVault: Withdrawal failed");
-        
+
         emit Withdrawn(vaultOwner, amount);
+    }
+
+    receive() external payable whenNotFrozen {
+        totalLockedWei += msg.value;
+        emit Deposited(msg.sender, msg.value);
     }
 }
